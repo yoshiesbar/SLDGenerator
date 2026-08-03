@@ -43,7 +43,8 @@ export function createTowerScenario(options: TowerScenarioOptions): TowerScenari
     const incoming = calculateIncomingSupply(source)
     const setup: MsbSetup = {
       name, level: 'GROUND', mainBusRating: incoming.breakerAmps > 1600 ? '3200A' : '2000A',
-      incomingDevice: `${incoming.breakerAmps}A`, incomingSupply: source, connectedMainBus: true,
+      incomingDevice: `${incoming.breakerAmps}A`, incomingSecondDevice: '', incomingSecondDeviceType: 'ISOLATOR',
+      incomingMeter: '', incomingSupply: source, connectedMainBus: true,
       chassis: [
         { name: 'Apartments A', busRating: '1600A', incomerSize: '630A', incomerType: 'BREAKER', meter: 'EM1' },
         { name: 'Apartments B', busRating: '1600A', incomerSize: '630A', incomerType: 'BREAKER', meter: 'EM2' },

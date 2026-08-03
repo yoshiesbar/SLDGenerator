@@ -162,6 +162,9 @@ function setupFor(msbName?: string): MsbSetup {
     level: levels.at(-1)?.name ?? levels[0].name,
     mainBusRating: '3200A',
     incomingDevice: '',
+    incomingSecondDevice: '',
+    incomingSecondDeviceType: 'ISOLATOR',
+    incomingMeter: '',
     incomingSupply: defaultIncomingSupply(),
     connectedMainBus: true,
     chassis: [{ name: 'Chassis 1', busRating: '1600A', incomerSize: '1600A', incomerType: 'BREAKER', meter: '' }],
@@ -175,6 +178,9 @@ function setupFor(msbName?: string): MsbSetup {
     level: rootRows[0]?.Level ?? levels.at(-1)?.name ?? levels[0].name,
     mainBusRating: mainBus?.['Bus Bar'] || rootRows[0]?.['Bus Bar'] || '',
     incomingDevice: mainBus?.BreakerSize || '',
+    incomingSecondDevice: mainBus?.SecondBreaker || '',
+    incomingSecondDeviceType: mainBus?.SecondBreakerType || 'ISOLATOR',
+    incomingMeter: mainBus?.HasMeter || '',
     incomingSupply,
     connectedMainBus: !!mainBus,
     chassis: rootRows.filter(board => board.Chassis && !isMainBus(board)).map(row => {
@@ -191,6 +197,7 @@ function msbDialog(existingName?: string) {
     const chassisRows = setup.chassis.map((chassis, index) => `<section class="chassis-config ${chassisClass(chassis.name)}"><header><i></i><strong>Chassis ${index + 1}</strong></header><div class="form-grid compact"><label><span>Chassis name</span><input name="chassis-name-${index}" value="${escapeHtml(chassis.name)}"></label><label><span>Bus rating</span><input name="chassis-bus-${index}" value="${escapeHtml(chassis.busRating)}"></label><label><span>Incomer size</span><input name="chassis-incomer-${index}" value="${escapeHtml(chassis.incomerSize)}"></label><label><span>Protection</span><select name="chassis-type-${index}">${['BREAKER','ISOLATOR','BREAKER-MR','ISOLATOR-MR'].map(value => `<option ${chassis.incomerType === value ? 'selected' : ''}>${value}</option>`).join('')}</select></label><label><span>Meter type / reference</span><input name="chassis-meter-${index}" value="${escapeHtml(chassis.meter)}" placeholder="e.g. EM1"></label></div></section>`).join('')
     const result = calculateIncomingSupply(setup.incomingSupply)
     dialog.innerHTML = `<form method="dialog" id="msb-form"><header><div><span class="eyebrow">Source first</span><h2>${existingName ? `Edit ${escapeHtml(existingName)}` : 'Set up incoming supply'}</h2><p>Define the supplier HV and transformer before configuring the main switchboard.</p></div><button class="icon-button" value="cancel" title="Close"><i data-lucide="x"></i></button></header><section class="source-setup"><header><i data-lucide="utility-pole"></i><div><strong>Incoming HV and transformer</strong><span>Supplier network → protection → transformer → LV main breaker</span></div></header><div class="form-grid source-fields"><label><span>Network supplier</span><input name="source-supplier" value="${escapeHtml(setup.incomingSupply.supplier)}"></label><label><span>Incoming HV voltage</span><input name="source-voltage" value="${escapeHtml(setup.incomingSupply.hvVoltage)}" placeholder="e.g. 11kV"></label><label><span>HV protection / fuse arrangement</span><input name="source-protection" value="${escapeHtml(setup.incomingSupply.hvProtection)}" placeholder="e.g. parallel 630A fuses"></label><label><span>Transformer rating (kVA)</span><input type="number" min="0" name="source-kva" value="${setup.incomingSupply.transformerKva || ''}" placeholder="e.g. 1000"></label><label><span>Transformer type</span><select name="source-type"><option ${setup.incomingSupply.transformerType === 'PADMOUNT' ? 'selected' : ''}>PADMOUNT</option><option ${setup.incomingSupply.transformerType === 'DRY-TYPE' ? 'selected' : ''}>DRY-TYPE</option></select></label><label><span>Supplier LV current limit (A)</span><input type="number" min="0" name="source-limit" value="${setup.incomingSupply.supplierLimitAmps || ''}" placeholder="0 = unrestricted"></label></div><div class="incoming-result"><span>Calculated LV main breaker</span><strong data-incoming-result>${result.breakerAmps ? `${result.breakerAmps}A` : 'Not set'}</strong><small data-incoming-detail>${result.transformerCurrentAmps ? `${setup.incomingSupply.transformerKva} × ${result.deratingFactor} ÷ 0.6928 = ${result.transformerCurrentAmps}A${setup.incomingSupply.supplierLimitAmps ? `, limited to ${setup.incomingSupply.supplierLimitAmps}A` : ''}` : 'Enter the transformer rating'}</small></div></section><div class="form-grid msb-basics"><label><span>MSB name</span><input name="msb-name" value="${escapeHtml(setup.name)}"></label><label><span>Installation level</span><select name="msb-level">${levels.map(level => `<option ${setup.level === level.name ? 'selected' : ''}>${escapeHtml(level.name)}</option>`).join('')}</select></label><label><span>Number of chassis / splits</span><input type="number" min="1" max="12" name="chassis-count" value="${setup.chassis.length}"></label><label><span>Main bus rating</span><input name="main-bus" value="${escapeHtml(setup.mainBusRating)}"></label><label class="toggle-field"><input type="checkbox" name="connected-bus" ${setup.connectedMainBus ? 'checked' : ''}><span><b>One common main bus</b><small>Connect every chassis through its incomer breaker and meter.</small></span></label></div><div class="chassis-configs">${chassisRows}</div><footer>${existingName ? '<button class="danger-text" type="button" id="delete-msb">Delete MSB</button>' : ''}<button class="secondary" value="cancel">Cancel</button><button class="primary" value="default"><i data-lucide="check"></i>Save source and MSB</button></footer></form>`
+    dialog.querySelector('.incoming-result')?.insertAdjacentHTML('afterend', `<div class="form-grid source-fields"><label><span>Second incoming device</span><input name="incoming-second-device" value="${escapeHtml(setup.incomingSecondDevice)}" placeholder="e.g. 630A/800A"></label><label><span>Second device type</span><select name="incoming-second-type">${['BREAKER','ISOLATOR','BREAKER-MR','ISOLATOR-MR','BREAKER-R','ISOLATOR-R'].map(value => `<option ${setup.incomingSecondDeviceType === value ? 'selected' : ''}>${value}</option>`).join('')}</select></label><label><span>Incoming meter</span><input name="incoming-meter" value="${escapeHtml(setup.incomingMeter)}" placeholder="e.g. EM1"></label></div>`)
     createIcons({ icons })
     const form = dialog.querySelector<HTMLFormElement>('#msb-form')!
     const readSetup = (): MsbSetup => {
@@ -199,7 +206,15 @@ function msbDialog(existingName?: string) {
       const incomingSupply: IncomingSupplySetup = { supplier: String(data.get('source-supplier') ?? '').trim(), hvVoltage: String(data.get('source-voltage') ?? '').trim(), hvProtection: String(data.get('source-protection') ?? '').trim(), transformerKva: Number(data.get('source-kva')) || 0, transformerType: data.get('source-type') === 'DRY-TYPE' ? 'DRY-TYPE' : 'PADMOUNT', supplierLimitAmps: Number(data.get('source-limit')) || 0 }
       const incoming = calculateIncomingSupply(incomingSupply)
       return {
-        name: String(data.get('msb-name') ?? '').trim(), level: String(data.get('msb-level') ?? ''), mainBusRating: String(data.get('main-bus') ?? '').trim(), incomingDevice: incoming.breakerAmps ? `${incoming.breakerAmps}A` : '', incomingSupply, connectedMainBus: data.has('connected-bus'),
+        name: String(data.get('msb-name') ?? '').trim(),
+        level: String(data.get('msb-level') ?? ''),
+        mainBusRating: String(data.get('main-bus') ?? '').trim(),
+        incomingDevice: incoming.breakerAmps ? `${incoming.breakerAmps}A` : '',
+        incomingSecondDevice: String(data.get('incoming-second-device') ?? '').trim(),
+        incomingSecondDeviceType: String(data.get('incoming-second-type') ?? 'ISOLATOR'),
+        incomingMeter: String(data.get('incoming-meter') ?? '').trim(),
+        incomingSupply,
+        connectedMainBus: data.has('connected-bus'),
         chassis: Array.from({ length: count }, (_, index) => ({ name: String(data.get(`chassis-name-${index}`) ?? `Chassis ${index + 1}`).trim(), busRating: String(data.get(`chassis-bus-${index}`) ?? setup.mainBusRating).trim(), incomerSize: String(data.get(`chassis-incomer-${index}`) ?? '').trim(), incomerType: String(data.get(`chassis-type-${index}`) ?? 'BREAKER'), meter: String(data.get(`chassis-meter-${index}`) ?? '').trim() })),
       }
     }

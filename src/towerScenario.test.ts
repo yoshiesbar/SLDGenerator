@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BOARD_HEADERS, parseCsv, revitCsv } from './spreadsheet'
-import { calculateIncomingSupply, incomingSupplyFromNotes } from './msb'
+import { calculateIncomingSupply, createMsbRows, incomingSupplyFromNotes } from './msb'
 import { createTowerScenario } from './towerScenario'
 
 describe('tower stress scenarios', () => {
@@ -36,5 +36,23 @@ describe('tower stress scenarios', () => {
     const source = incomingSupplyFromNotes(padmount.Notes)!
     expect(calculateIncomingSupply(source).breakerAmps).toBe(1250)
     expect(calculateIncomingSupply({ ...source, transformerKva: 1500, transformerType: 'DRY-TYPE', supplierLimitAmps: 0 }).breakerAmps).toBe(1840)
+  })
+
+  it('exports the optional second incoming device and meter', () => {
+    const source = { supplier: 'Energex', hvVoltage: '11kV', hvProtection: '', transformerKva: 1000, transformerType: 'PADMOUNT' as const, supplierLimitAmps: 0 }
+    const rows = createMsbRows({
+      name: 'MSB-1', level: 'B01', mainBusRating: '1600A', incomingDevice: '800A',
+      incomingSecondDevice: '630A/800A', incomingSecondDeviceType: 'ISOLATOR', incomingMeter: 'EM1',
+      incomingSupply: source, connectedMainBus: true,
+      chassis: [
+        { name: 'Metered', busRating: '630A', incomerSize: '250A', incomerType: 'ISOLATOR', meter: 'EM2' },
+        { name: 'Fire Rated', busRating: '400A', incomerSize: '250A', incomerType: 'BREAKER', meter: 'EM2' },
+      ],
+    })
+    const mainBus = rows.find(row => row.Description === 'Common main bus')!
+
+    expect(mainBus.SecondBreaker).toBe('630A/800A')
+    expect(mainBus.SecondBreakerType).toBe('ISOLATOR')
+    expect(mainBus.HasMeter).toBe('EM1')
   })
 })

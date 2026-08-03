@@ -33,6 +33,9 @@ export interface MsbSetup {
   level: string
   mainBusRating: string
   incomingDevice: string
+  incomingSecondDevice: string
+  incomingSecondDeviceType: string
+  incomingMeter: string
   incomingSupply: IncomingSupplySetup
   connectedMainBus: boolean
   chassis: ChassisSetup[]
@@ -189,6 +192,9 @@ export function createMsbRows(setup: MsbSetup): BoardRow[] {
       Description: 'Common main bus',
       BreakerSize: setup.incomingDevice,
       BreakerType: setup.incomingDevice ? 'BREAKER' : '',
+      SecondBreaker: setup.incomingSecondDevice,
+      SecondBreakerType: setup.incomingSecondDevice ? setup.incomingSecondDeviceType || 'BREAKER' : '',
+      HasMeter: setup.incomingMeter,
       Notes: incomingSupplyNotes(setup.incomingSupply),
       HasChildren: 'YES',
       Phase: '3',
